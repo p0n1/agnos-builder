@@ -326,6 +326,16 @@ function setup_gpios {
   )
   if grep -q tici /sys/firmware/devicetree/base/model; then
     pins+=(30 32 33)
+    # This TICI variant uses the same power alert input as AGNOS 15.1.
+    # Never export a guessed line if kernel numbering or the controller changes.
+    if [[ "$(cat /sys/class/gpio/gpiochip1261/label)" == "c440000.qcom,spmi:qcom,pm8998@0:pinctrl@c000" ]] &&
+       [[ "$(cat /sys/class/gpio/gpiochip1261/ngpio)" == 19 ]] &&
+       [[ "$(cat /sys/class/hwmon/hwmon1/name)" == ina231 ]]; then
+      pins+=(1264)  # include in the standard gpio group ownership pass
+    else
+      echo "TICI power alert controller mismatch" >&2
+      ret=1
+    fi
   elif grep -q mici /sys/firmware/devicetree/base/model; then
     pins+=(
       33   # GPS_SAFEBOOT_N
